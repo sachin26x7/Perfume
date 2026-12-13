@@ -1,0 +1,345 @@
+.authPage {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 25% 20%, #1d1914 0%, #0d0c0a 48%, #080807 100%);
+  color: #e8e2d7;
+  display: flex;
+  flex-direction: column;
+}
+
+.authMain {
+  flex: 1;
+  min-height: 0;
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: 92px clamp(20px, 4vw, 48px) 22px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(20px, 3.2vw, 48px);
+  align-items: center;
+}
+
+.showcaseColumn {
+  position: relative;
+  height: min(600px, calc(100dvh - 124px));
+  min-height: 360px;
+  border-radius: 18px;
+  border: 1px solid rgba(232, 226, 215, 0.12);
+  background: radial-gradient(ellipse at 50% 45%, #231d16 0%, #0f0d0a 62%, #090807 100%);
+  overflow: hidden;
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.showcaseBrandTag {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  z-index: 4;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: #c1a06c;
+  pointer-events: none;
+}
+
+.formColumn {
+  padding: clamp(18px, 2.2vh, 30px) clamp(24px, 3vw, 38px);
+  max-height: calc(100dvh - 114px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: 18px;
+  border: 1px solid rgba(232, 226, 215, 0.14);
+  background: rgba(16, 14, 11, 0.78);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.42);
+  animation: fadeSlideUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.modeTabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 226, 215, 0.16);
+  background: rgba(10, 9, 8, 0.65);
+  margin-bottom: 14px;
+  gap: 4px;
+}
+
+.modeTab {
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #a99f8f;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.modeTab:hover {
+  color: #f3ead9;
+}
+
+.modeTabActive {
+  background: rgba(193, 160, 108, 0.18);
+  color: #edd4a4;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: #c1a06c;
+}
+
+.heading {
+  margin: 0;
+  font-family: "Italiana", serif;
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #f4ece0;
+}
+
+.heading em {
+  color: #c3a575;
+  font-style: italic;
+}
+
+.subtitle {
+  margin: 6px 0 16px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #9e9485;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fieldLabel {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #bfa67b;
+}
+
+.inputShell {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.inputField {
+  width: 100%;
+  height: 41px;
+  padding: 0 40px 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 226, 215, 0.18);
+  background: rgba(25, 22, 18, 0.72);
+  color: #f3ead9;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.inputField::placeholder {
+  color: #6f675b;
+}
+
+.inputField:focus {
+  border-color: #c9a66b;
+  background: rgba(31, 27, 22, 0.92);
+  box-shadow: 0 0 0 3px rgba(193, 160, 108, 0.14);
+}
+
+.eyeToggle {
+  position: absolute;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #9f9482;
+  display: grid;
+  place-items: center;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.eyeToggle:hover {
+  color: #ecd6ad;
+  background: rgba(193, 160, 108, 0.12);
+}
+
+.fieldHint {
+  font-size: 10.5px;
+  color: #8f8577;
+  margin: 0;
+}
+
+.fieldErrorHint {
+  font-size: 10.5px;
+  color: #eb9d9d;
+  margin: 0;
+}
+
+.utilityRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #a99f8f;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.checkboxLabel input {
+  accent-color: #c1a06c;
+}
+
+.editorialLink {
+  color: #d6ba88;
+  position: relative;
+  transition: color 0.2s ease;
+}
+
+.editorialLink:hover {
+  color: #fff2dc;
+}
+
+.errorBanner {
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(226, 114, 114, 0.42);
+  background: rgba(125, 36, 36, 0.22);
+  color: #f3b5b5;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.successBanner {
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(116, 186, 134, 0.42);
+  background: rgba(42, 92, 58, 0.22);
+  color: #b4e8c1;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.submitPill {
+  margin-top: 4px;
+  height: 44px;
+  padding: 0 26px;
+  border-radius: 999px;
+  border: 1px solid #c9a66b;
+  background: #c9a66b;
+  color: #110e0a;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: background-color 0.28s ease, transform 0.25s ease, box-shadow 0.28s ease;
+}
+
+.submitPill:hover:not(:disabled) {
+  background: #e1c38d;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(201, 166, 107, 0.24);
+}
+
+.submitPill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.switchFooter {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(232, 226, 215, 0.12);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: #9e9485;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 960px) {
+  .authPage {
+    height: auto;
+    overflow: visible;
+  }
+
+  .authMain {
+    grid-template-columns: 1fr;
+    padding: 96px 18px 36px;
+  }
+
+  .showcaseColumn {
+    height: 360px;
+  }
+
+  .formColumn {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (max-height: 650px) and (min-width: 961px) {
+  .authPage {
+    height: auto;
+    overflow: visible;
+  }
+
+  .formColumn {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 560px) {
+  .showcaseColumn {
+    height: 300px;
+  }
+
+  .formColumn {
+    padding: 20px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcaseColumn,
+  .formColumn {
+    animation: none;
+  }
+}

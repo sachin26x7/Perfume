@@ -1,0 +1,461 @@
+.page {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 25% 20%, #211a14 0%, #0d0b09 48%, #070706 100%);
+  color: #e8e2d7;
+  padding-top: 82px;
+}
+
+.breadcrumb {
+  padding: 24px 5.2vw 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #9c9284;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #d6bc89;
+  transition: color 0.25s ease;
+}
+
+.backLink:hover {
+  color: #fff;
+}
+
+.splitLayout {
+  padding: 16px 5.2vw 96px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 56px;
+  align-items: start;
+}
+
+.viewerStage {
+  position: relative;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 48%, #261e16 0%, #110e0b 58%, #080706 100%);
+  min-height: 640px;
+  height: min(76vh, 720px);
+  overflow: hidden;
+}
+
+.viewerStage:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
+.canvasWrap {
+  width: 100%;
+  height: 100%;
+}
+
+.topOverlayBar {
+  position: absolute;
+  z-index: 8;
+  top: 20px;
+  left: 22px;
+  right: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.pillBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.tabBtn {
+  position: relative;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #a99f8f;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  transition: color 0.25s ease;
+}
+
+.tabBtn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: #cfa96d;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+
+.tabBtn:hover,
+.tabBtnActive {
+  color: #f6ead6;
+}
+
+.tabBtnActive::after {
+  transform: scaleX(1);
+}
+
+.circleControl {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(208, 178, 126, 0.28);
+  background: rgba(11, 10, 8, 0.52);
+  backdrop-filter: blur(8px);
+  color: #d6c19b;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease;
+}
+
+.circleControl:hover {
+  border-color: #dab875;
+  background: rgba(193, 160, 108, 0.16);
+  color: #fff6e6;
+}
+
+.bottomOverlayBar {
+  position: absolute;
+  z-index: 8;
+  bottom: 20px;
+  left: 22px;
+  right: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.angleGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  pointer-events: auto;
+}
+
+.detailsPanel {
+  padding-top: 6px;
+}
+
+.brandTag {
+  margin: 0 0 10px;
+  color: #c1a06c;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+
+.detailsPanel h1 {
+  margin: 0;
+  font-family: "Italiana", serif;
+  font-size: clamp(46px, 4.6vw, 68px);
+  font-weight: 400;
+  line-height: 0.98;
+  color: #f5ede0;
+}
+
+.descriptor {
+  margin: 10px 0 0;
+  color: #a99f8f;
+  font-family: "Italiana", serif;
+  font-style: italic;
+  font-size: 21px;
+}
+
+.priceRatingRow {
+  margin-top: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(232, 226, 215, 0.14);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.priceValue {
+  font-size: 24px;
+  font-weight: 400;
+  color: #e8d5b2;
+}
+
+.ratingText {
+  color: #b8aa93;
+  font-size: 12px;
+}
+
+.description {
+  margin: 22px 0;
+  color: #c3b9aa;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.editorialSpecs {
+  margin: 24px 0;
+  border-top: 1px solid rgba(232, 226, 215, 0.14);
+}
+
+.specRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(232, 226, 215, 0.08);
+  gap: 16px;
+}
+
+.specRow span {
+  color: #9e8d6f;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.specRow strong {
+  font-weight: 400;
+  font-size: 13px;
+  color: #eee5d6;
+  text-align: right;
+}
+
+.pyramid {
+  margin: 26px 0;
+  border-top: 1px solid rgba(232, 226, 215, 0.14);
+  border-bottom: 1px solid rgba(232, 226, 215, 0.14);
+}
+
+.pyramidRow {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  padding: 13px 0;
+  border-bottom: 1px solid rgba(232, 226, 215, 0.08);
+  align-items: baseline;
+}
+
+.pyramidRow:last-child {
+  border-bottom: 0;
+}
+
+.pyramidRow span {
+  color: #c1a06c;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.pyramidRow p {
+  margin: 0;
+  color: #ded6c8;
+  font-size: 13px;
+}
+
+.sizeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.sizeRow > span {
+  color: #9e8d6f;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.sizeButtons {
+  display: flex;
+  gap: 14px;
+}
+
+.sizeBtn {
+  position: relative;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: #9f9585;
+  font-size: 12px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.sizeBtn:hover {
+  color: #f3e8d4;
+}
+
+.sizeBtnActive {
+  border-bottom-color: #d6b472;
+  color: #fff3dd;
+}
+
+.purchaseRow {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 14px;
+  align-items: center;
+  margin-top: 26px;
+}
+
+.qtyControl {
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 226, 215, 0.22);
+  background: transparent;
+}
+
+.qtyControl button {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  color: #d6c3a1;
+  display: grid;
+  place-items: center;
+}
+
+.addBagBtn {
+  height: 46px;
+  border-radius: 4px;
+  border: 1px solid rgba(201, 166, 107, 0.6);
+  background: transparent;
+  color: #f3e9d6;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.addBagBtn:hover {
+  background: rgba(193, 160, 108, 0.16);
+  border-color: #e2c07d;
+}
+
+.buyNowBtn {
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid #c9a66b;
+  background: #c9a66b;
+  color: #120f0b;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.buyNowBtn:hover {
+  background: #dec088;
+  border-color: #dec088;
+}
+
+@media (min-width: 1921px) {
+  .breadcrumb,
+  .splitLayout {
+    padding-inline: max(5.2vw, calc((100vw - 1720px) / 2));
+  }
+}
+
+@media (max-width: 980px) {
+  .splitLayout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .viewerStage {
+    min-height: 460px;
+    height: 60svh;
+  }
+}
+
+@media (max-width: 650px) {
+  .page {
+    padding-top: 68px;
+  }
+
+  .breadcrumb {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 18px 5.5% 10px;
+  }
+
+  .splitLayout {
+    padding: 10px 5.5% 68px;
+    gap: 26px;
+  }
+
+  .viewerStage {
+    min-height: 360px;
+    height: clamp(340px, 54svh, 460px);
+  }
+
+  .topOverlayBar {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    flex-wrap: wrap;
+  }
+
+  .bottomOverlayBar {
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .pillBar {
+    gap: 10px;
+  }
+
+  .angleGroup {
+    gap: 12px;
+  }
+
+  .detailsPanel h1 {
+    font-size: clamp(36px, 10.5vw, 52px);
+  }
+
+  .sizeRow {
+    flex-wrap: wrap;
+  }
+
+  .sizeBtn {
+    min-height: 40px;
+    padding: 8px 6px;
+  }
+
+  .purchaseRow {
+    grid-template-columns: 1fr;
+  }
+
+  .qtyControl {
+    justify-content: center;
+  }
+
+  .qtyControl button {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .addBagBtn,
+  .buyNowBtn {
+    min-height: 48px;
+  }
+}

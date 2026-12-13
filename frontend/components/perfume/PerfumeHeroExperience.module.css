@@ -1,0 +1,417 @@
+.hero {
+  position: relative;
+  min-height: 800px;
+  height: min(940px, 100svh);
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 54% 48%,
+    #2b2219 0%,
+    #19140f 28%,
+    #0d0b09 62%,
+    #070706 100%
+  );
+}
+
+.hero::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.34),
+    transparent 34%,
+    transparent 68%,
+    rgba(0, 0, 0, 0.25)
+  );
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+}
+
+.eyebrow {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 17%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #cfb78a;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+}
+
+.eyebrow span {
+  width: 24px;
+  height: 1px;
+  background: #c1a06c;
+  opacity: 0.65;
+}
+
+.heading {
+  position: absolute;
+  z-index: 4;
+  left: 9.5%;
+  top: 29%;
+  max-width: 450px;
+  pointer-events: none;
+}
+
+.headingTag {
+  margin: 0;
+  color: #c6a874;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+
+.heading h1 {
+  margin: 18px 0 0;
+  font-family: "Italiana", serif;
+  font-size: clamp(54px, 6.8vw, 98px);
+  font-weight: 400;
+  line-height: 0.93;
+  letter-spacing: -0.025em;
+  color: #f3ece0;
+}
+
+.heading h1 em {
+  color: #cfa96d;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.productGlow {
+  z-index: 0;
+  pointer-events: none;
+  position: absolute;
+  width: 540px;
+  height: 680px;
+  left: 60%;
+  top: 18%;
+  transform: translateX(-50%);
+  filter: blur(34px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.productGlowActive {
+  opacity: 1;
+  transform: translateX(-50%) scale(1.05);
+}
+
+.canvasStage {
+  position: absolute;
+  z-index: 2;
+  left: 60%;
+  top: 13%;
+  width: 48%;
+  height: 76%;
+  transform: translateX(-50%);
+}
+
+.canvasStage canvas {
+  outline: none;
+  touch-action: none;
+}
+
+.copyBlock {
+  position: absolute;
+  z-index: 5;
+  left: 9.5%;
+  bottom: 16%;
+  max-width: 340px;
+  color: #cbc3b5;
+  line-height: 1.75;
+  font-size: 14px;
+}
+
+.copyBlock p {
+  margin: 0 0 18px;
+}
+
+.heroLinkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+}
+
+.sideNote {
+  position: absolute;
+  z-index: 4;
+  right: 4.8%;
+  top: 44%;
+  writing-mode: vertical-rl;
+  color: #a99f8f;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  pointer-events: none;
+}
+
+.sideNote span {
+  color: #c1a06c;
+  padding: 6px 0;
+}
+
+.controlsBar {
+  position: absolute;
+  z-index: 6;
+  right: 9.5%;
+  bottom: 15.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.heroSwitcher {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+.switcherBtn {
+  position: relative;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #9f9482;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  transition: color 0.25s ease;
+}
+
+.switcherBtn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: #cfa96d;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s ease;
+}
+
+.switcherBtn:hover,
+.switcherBtnActive {
+  color: #f6ead6;
+}
+
+.switcherBtnActive::after {
+  transform: scaleX(1);
+}
+
+.studioControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconControl {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(208, 178, 126, 0.28);
+  background: rgba(13, 11, 9, 0.45);
+  backdrop-filter: blur(8px);
+  color: #d6c19b;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+}
+
+.iconControl:hover {
+  border-color: rgba(216, 182, 118, 0.78);
+  background: rgba(193, 160, 108, 0.16);
+  color: #fff6e6;
+}
+
+.bottomBar {
+  position: absolute;
+  z-index: 4;
+  left: 5.2%;
+  right: 5.2%;
+  bottom: 30px;
+  border-top: 1px solid rgba(232, 226, 215, 0.17);
+  padding-top: 15px;
+  display: flex;
+  justify-content: space-between;
+  color: #9e9689;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+.scrollLabel {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+@media (min-width: 1921px) {
+  .eyebrow { top: 16%; }
+  .heading { left: max(9.5%, calc((100vw - 1560px) / 2)); }
+  .copyBlock { left: max(9.5%, calc((100vw - 1560px) / 2)); }
+  .controlsBar { right: max(9.5%, calc((100vw - 1560px) / 2)); }
+  .bottomBar { left: max(5.2%, calc((100vw - 1720px) / 2)); right: max(5.2%, calc((100vw - 1720px) / 2)); }
+}
+
+@media (max-width: 1024px) {
+  .hero {
+    min-height: 700px;
+    height: 100svh;
+  }
+
+  .heading {
+    left: 6.5%;
+    top: 25%;
+  }
+
+  .canvasStage {
+    width: 54%;
+    left: 68%;
+    top: 15%;
+    height: 70%;
+  }
+
+  .copyBlock {
+    left: 6.5%;
+    bottom: 14%;
+  }
+
+  .controlsBar {
+    right: 6.5%;
+    bottom: 14%;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero {
+    min-height: 100svh;
+    height: auto;
+    max-height: none;
+    padding: 84px 6% 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .eyebrow {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    font-size: 9px;
+    gap: 8px;
+    letter-spacing: 0.14em;
+    z-index: 4;
+  }
+
+  .eyebrow span {
+    width: 16px;
+  }
+
+  .heading {
+    position: relative;
+    left: auto;
+    top: auto;
+    max-width: 100%;
+    text-align: center;
+    z-index: 4;
+  }
+
+  .headingTag {
+    font-size: 10px;
+  }
+
+  .heading h1 {
+    margin-top: 10px;
+    font-size: clamp(38px, 11vw, 60px);
+  }
+
+  .productGlow {
+    top: 28%;
+    left: 50%;
+    width: min(340px, 86vw);
+    height: 360px;
+  }
+
+  .canvasStage {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    width: 100%;
+    height: clamp(270px, 42svh, 390px);
+  }
+
+  .sideNote {
+    display: none;
+  }
+
+  .controlsBar {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .heroSwitcher {
+    justify-content: center;
+    gap: 12px 16px;
+  }
+
+  .iconControl {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sprayButton {
+    height: 44px;
+    padding: 0 24px;
+    font-size: 11px;
+  }
+
+  .copyBlock {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    max-width: 100%;
+    text-align: center;
+    font-size: 13px;
+  }
+
+  .copyBlock p {
+    margin-bottom: 10px;
+  }
+
+  .heroLinkRow {
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .bottomBar {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    margin-top: 6px;
+    font-size: 9px;
+  }
+}
