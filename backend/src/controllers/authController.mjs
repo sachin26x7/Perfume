@@ -28,19 +28,19 @@ import {
   validateResetPassword,
 } from "../validators/authValidator.mjs";
 
-function setRoleAuthCookies(res, { role, accessToken, refreshToken, rememberMe, ttlSeconds }) {
+function setRoleAuthCookies(res, { role, accessToken, refreshToken, rememberMe, ttlSeconds }, req = null) {
   const accessName = role === "ADMIN" ? env.adminCookieName : env.customerCookieName;
   const refreshName = role === "ADMIN" ? env.adminRefreshCookieName : env.customerRefreshCookieName;
   const maxAge = rememberMe ? ttlSeconds : null;
-  appendSetCookie(res, buildCookie(accessName, accessToken, maxAge));
-  appendSetCookie(res, buildCookie(refreshName, refreshToken, maxAge));
+  appendSetCookie(res, buildCookie(accessName, accessToken, maxAge, req));
+  appendSetCookie(res, buildCookie(refreshName, refreshToken, maxAge, req));
 }
 
-function clearRoleAuthCookies(res, role) {
+function clearRoleAuthCookies(res, role, req = null) {
   const accessName = role === "ADMIN" ? env.adminCookieName : env.customerCookieName;
   const refreshName = role === "ADMIN" ? env.adminRefreshCookieName : env.customerRefreshCookieName;
-  appendSetCookie(res, buildCookie(accessName, "", 0));
-  appendSetCookie(res, buildCookie(refreshName, "", 0));
+  appendSetCookie(res, buildCookie(accessName, "", 0, req));
+  appendSetCookie(res, buildCookie(refreshName, "", 0, req));
 }
 
 export async function handleGetCsrfToken(req, res) {
@@ -64,7 +64,7 @@ export async function handleCustomerRegister(req, res) {
     refreshToken: result.refreshToken,
     rememberMe: true,
     ttlSeconds: result.session.ttlSeconds,
-  });
+  }, req);
   sendJson(res, 201, { user: result.user });
 }
 
@@ -87,7 +87,7 @@ export async function handleCustomerLogin(req, res) {
     refreshToken: result.refreshToken,
     rememberMe,
     ttlSeconds: result.session.ttlSeconds,
-  });
+  }, req);
   sendJson(res, 200, { user: result.user });
 }
 
@@ -107,10 +107,10 @@ export async function handleCustomerRefresh(req, res) {
       refreshToken: rotated.refreshToken,
       rememberMe: rotated.rememberMe,
       ttlSeconds: rotated.refreshTtlSeconds,
-    });
+    }, req);
     sendJson(res, 200, { authenticated: true, user: rotated.user });
   } catch (err) {
-    clearRoleAuthCookies(res, "USER");
+    clearRoleAuthCookies(res, "USER", req);
     throw err;
   }
 }
@@ -122,7 +122,7 @@ export async function handleCustomerLogout(req, res) {
     resolveSessionIdFromToken(cookies[env.customerRefreshCookieName], "USER", "refresh");
   if (sessionId) logoutBySessionId(sessionId);
 
-  clearRoleAuthCookies(res, "USER");
+  clearRoleAuthCookies(res, "USER", req);
   sendJson(res, 200, { ok: true });
 }
 
@@ -171,7 +171,7 @@ export async function handleAdminLogin(req, res) {
     refreshToken: result.refreshToken,
     rememberMe,
     ttlSeconds: result.session.ttlSeconds,
-  });
+  }, req);
   sendJson(res, 200, { requires2FA: false, admin: result.user });
 }
 
@@ -191,7 +191,7 @@ export async function handleAdminVerify2FA(req, res) {
     refreshToken: result.refreshToken,
     rememberMe: result.rememberMe,
     ttlSeconds: result.session.ttlSeconds,
-  });
+  }, req);
   sendJson(res, 200, { admin: result.user });
 }
 
@@ -211,10 +211,10 @@ export async function handleAdminRefresh(req, res) {
       refreshToken: rotated.refreshToken,
       rememberMe: rotated.rememberMe,
       ttlSeconds: rotated.refreshTtlSeconds,
-    });
+    }, req);
     sendJson(res, 200, { authenticated: true, admin: rotated.user });
   } catch (err) {
-    clearRoleAuthCookies(res, "ADMIN");
+    clearRoleAuthCookies(res, "ADMIN", req);
     throw err;
   }
 }
@@ -226,7 +226,7 @@ export async function handleAdminLogout(req, res) {
     resolveSessionIdFromToken(cookies[env.adminRefreshCookieName], "ADMIN", "refresh");
   if (sessionId) logoutBySessionId(sessionId);
 
-  clearRoleAuthCookies(res, "ADMIN");
+  clearRoleAuthCookies(res, "ADMIN", req);
   sendJson(res, 200, { ok: true });
 }
 

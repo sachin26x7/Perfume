@@ -16,7 +16,17 @@ export function parseCookies(req) {
   return map;
 }
 
-export function buildCookie(name, value, maxAgeSeconds = null) {
+export function isHttpsRequest(req) {
+  if (env.cookieSecure) return true;
+  const forwardedProto = String(req?.headers?.["x-forwarded-proto"] || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  return forwardedProto === "https";
+}
+
+export function buildCookie(name, value, maxAgeSeconds = null, req = null) {
+  const isSecure = isHttpsRequest(req);
   const parts = [
     `${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
     "Path=/",
@@ -26,7 +36,7 @@ export function buildCookie(name, value, maxAgeSeconds = null) {
   if (typeof maxAgeSeconds === "number" && Number.isFinite(maxAgeSeconds)) {
     parts.push(`Max-Age=${maxAgeSeconds}`);
   }
-  if (env.cookieSecure) parts.push("Secure");
+  if (isSecure) parts.push("Secure");
   return parts.join("; ");
 }
 

@@ -69,14 +69,21 @@ export function CustomerLoginView() {
         body: JSON.stringify({ email: email.trim(), password, rememberMe }),
       });
       if (!res.ok) {
-        setError(res.data.error ?? "Invalid email or password.");
+        if (res.status >= 502 || res.status === 408) {
+          setError(
+            res.data.error ??
+              "Authentication server is temporarily unavailable. Please wait a moment and try again.",
+          );
+        } else {
+          setError(res.data.error ?? "Invalid email or password.");
+        }
         return;
       }
       await refreshUser();
       router.push("/");
       router.refresh();
     } catch {
-      setError("Network error while signing in.");
+      setError("Network error while signing in. Please verify your connection.");
     } finally {
       setBusy(false);
     }
@@ -198,6 +205,7 @@ export function CustomerRegisterView() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -212,6 +220,7 @@ export function CustomerRegisterView() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
 
     if (name.trim().length < 2) {
       setError("Please enter your full name.");
@@ -242,14 +251,24 @@ export function CustomerRegisterView() {
         }),
       });
       if (!res.ok) {
-        setError(res.data.error ?? "Registration failed.");
+        if (res.status === 409) {
+          setError(res.data.error ?? "An account with this email already exists.");
+        } else if (res.status >= 502 || res.status === 408) {
+          setError(
+            res.data.error ??
+              "Authentication server is temporarily unavailable. Please try again in a moment.",
+          );
+        } else {
+          setError(res.data.error ?? "Registration failed. Please check your details.");
+        }
         return;
       }
+      setSuccessMessage("Registration successful — preparing your Maison Ambre profile...");
       await refreshUser();
       router.push("/");
       router.refresh();
     } catch {
-      setError("Network error during registration.");
+      setError("Network error during registration. Please check your connection.");
     } finally {
       setBusy(false);
     }
@@ -378,6 +397,11 @@ export function CustomerRegisterView() {
             </div>
 
             {error && <div className={styles.errorBanner} role="alert">{error}</div>}
+            {successMessage && (
+              <div className={styles.successBanner} role="status">
+                {successMessage}
+              </div>
+            )}
 
             <button type="submit" className={styles.submitPill} disabled={busy}>
               <span>{busy ? "Creating Account..." : "Create Account"}</span>

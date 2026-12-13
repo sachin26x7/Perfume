@@ -16,7 +16,10 @@ export function issueCsrfToken(req, res) {
   let csrfSecretKey = cookies[env.csrfCookieName];
   if (!csrfSecretKey || csrfSecretKey.length < 16) {
     csrfSecretKey = crypto.randomBytes(24).toString("hex");
-    appendSetCookie(res, buildCookie(env.csrfCookieName, csrfSecretKey, 60 * 60 * 24 * 7));
+    appendSetCookie(
+      res,
+      buildCookie(env.csrfCookieName, csrfSecretKey, 60 * 60 * 24 * 7, req),
+    );
   }
   const nonce = crypto.randomBytes(16).toString("hex");
   const sig = signCsrfNonce(nonce, csrfSecretKey);

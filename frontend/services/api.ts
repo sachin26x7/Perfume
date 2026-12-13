@@ -1,6 +1,8 @@
 const CONFIGURED_PUBLIC_API_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
-).replace(/\/$/, "");
+)
+  .trim()
+  .replace(/\/+$/, "");
 
 export const PUBLIC_API_URL = CONFIGURED_PUBLIC_API_URL;
 
@@ -8,21 +10,38 @@ export const SERVER_BACKEND_URL = (
   process.env.BACKEND_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   "http://localhost:4000"
-).replace(/\/$/, "");
+)
+  .trim()
+  .replace(/\/+$/, "");
 
 const LOOPBACK_URL_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::(\d+))?/i;
 
+function getConfiguredHost(urlStr: string): string {
+  try {
+    return new URL(urlStr).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
 export function getPublicApiUrl(): string {
   if (typeof window === "undefined") return CONFIGURED_PUBLIC_API_URL;
-  const match = CONFIGURED_PUBLIC_API_URL.match(LOOPBACK_URL_RE);
-  if (match) {
-    const host = window.location.hostname;
-    if (host && host !== "localhost" && host !== "127.0.0.1" && host !== "::1") {
-      const port = match[2] || "4000";
-      return `${window.location.protocol}//${host}:${port}`;
-    }
+  const browserHost = window.location.hostname.toLowerCase();
+  const isBrowserLoopback =
+    browserHost === "localhost" || browserHost === "127.0.0.1" || browserHost === "::1";
+
+  if (isBrowserLoopback && LOOPBACK_URL_RE.test(CONFIGURED_PUBLIC_API_URL)) {
+    return CONFIGURED_PUBLIC_API_URL;
   }
-  return CONFIGURED_PUBLIC_API_URL;
+
+  const configuredHost = getConfiguredHost(CONFIGURED_PUBLIC_API_URL);
+  if (configuredHost && configuredHost === browserHost) {
+    return CONFIGURED_PUBLIC_API_URL;
+  }
+
+  // Same-origin Next.js proxy (/app/api/[...path]/route.ts) binds HttpOnly SameSite=Lax cookies
+  // first-party across Netlify -> Render deployments and mobile LAN access.
+  return "";
 }
 
 export function getApiBaseUrl(): string {
@@ -35,12 +54,6 @@ export function resolveAssetUrl(
 ): string {
   if (!rawUrl) return "";
   let resolved = rawUrl;
-  if (rawUrl.startsWith("/uploads/")) {
-    // Keep same-origin /uploads/* path when configured backend is local/LAN so SSR & mobile LAN match cleanly via Next.js rewrite
-    resolved = LOOPBACK_URL_RE.test(CONFIGURED_PUBLIC_API_URL)
-      ? rawUrl
-      : `${CONFIGURED_PUBLIC_API_URL}${rawUrl}`;
-  }
   if (version && version > 1 && /\.(glb|gltf)(\?.*)?$/i.test(resolved)) {
     const join = resolved.includes("?") ? "&" : "?";
     resolved = `${resolved}${join}v=${version}`;
@@ -51,7 +64,7 @@ export function resolveAssetUrl(
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  timeoutMs = 15000,
+  timeoutMs = 45000,
 ): Promise<Response> {
   if (init.signal || typeof AbortController === "undefined") {
     return fetch(url, init);

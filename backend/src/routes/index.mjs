@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getDb } from "../config/db.mjs";
 import { resolveLocalUploadPath } from "../config/storage.mjs";
 import {
   handleAddWishlist,
@@ -82,7 +83,18 @@ const MIME_MAP = {
 };
 
 const ROUTES = [
-  ["GET", /^\/api\/health$/, async (_req, res) => sendJson(res, 200, { ok: true, service: "maison-ambre-backend" })],
+  [
+    "GET",
+    /^\/api\/health$/,
+    async (_req, res) => {
+      try {
+        getDb().prepare("SELECT 1").get();
+        sendJson(res, 200, { ok: true, service: "maison-ambre-backend", database: "ready" });
+      } catch {
+        sendJson(res, 503, { ok: false, error: "Database connection unavailable." });
+      }
+    },
+  ],
 
   // Public Storefront
   ["GET", /^\/api\/products$/, handleGetPublicProducts],

@@ -40,7 +40,14 @@ export function AdminLoginForm() {
         body: JSON.stringify({ email: email.trim(), password, rememberMe }),
       });
       if (!res.ok) {
-        setError(res.data.error ?? "Authentication failed.");
+        if (res.status >= 502 || res.status === 408) {
+          setError(
+            res.data.error ??
+              "Authentication server is temporarily unavailable. Please wait a moment and try again.",
+          );
+        } else {
+          setError(res.data.error ?? "Authentication failed.");
+        }
         return;
       }
       if (res.data.requires2FA && res.data.challengeToken) {

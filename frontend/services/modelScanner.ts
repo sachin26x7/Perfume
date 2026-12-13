@@ -1,14 +1,24 @@
 import fs from "node:fs";
 import path from "node:path";
+import { PERFUMES } from "@/data/perfumes";
 
 export function listAvailableGlbModels(): string[] {
   const models: string[] = [];
+
+  for (const perfume of PERFUMES) {
+    if (perfume.modelPath && !models.includes(perfume.modelPath)) {
+      models.push(perfume.modelPath);
+    }
+  }
 
   const publicDir = path.resolve(process.cwd(), "public", "models");
   if (fs.existsSync(publicDir)) {
     for (const file of fs.readdirSync(publicDir)) {
       if (file.endsWith(".glb") || file.endsWith(".gltf")) {
-        models.push(`/models/${file}`);
+        const candidate = `/models/${file}`;
+        if (!models.includes(candidate)) {
+          models.push(candidate);
+        }
       }
     }
   }
@@ -18,7 +28,7 @@ export function listAvailableGlbModels(): string[] {
     for (const file of fs.readdirSync(backendUploadDir)) {
       if (file.endsWith(".glb") || file.endsWith(".gltf")) {
         const candidate = `/uploads/models/${file}`;
-        if (!models.includes(`/models/${file}`)) {
+        if (!models.includes(candidate)) {
           models.push(candidate);
         }
       }

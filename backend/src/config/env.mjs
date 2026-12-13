@@ -47,11 +47,22 @@ function resolveDevStableSecret(filename) {
   return generated;
 }
 
-function parseOrigins(raw) {
-  return String(raw || "http://localhost:3000")
+function normalizeOrigin(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+function parseOrigins(raw, extraOrigin = "") {
+  const list = String(raw || "http://localhost:3000")
     .split(",")
-    .map((o) => o.trim())
+    .map((o) => normalizeOrigin(o))
     .filter(Boolean);
+  const extra = normalizeOrigin(extraOrigin);
+  if (extra && !list.includes(extra)) {
+    list.push(extra);
+  }
+  return Array.from(new Set(list));
 }
 
 const resolvedJwtSecret = resolveDevStableSecret(".dev-jwt-secret");
@@ -60,9 +71,14 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 4000),
   host: process.env.HOST || "0.0.0.0",
-  frontendOrigins: parseOrigins(process.env.FRONTEND_ORIGIN || "http://localhost:3000"),
-  appUrl: process.env.APP_URL || "http://localhost:3000",
-  publicBackendUrl: process.env.PUBLIC_BACKEND_URL || `http://localhost:${process.env.PORT || 4000}`,
+  frontendOrigins: parseOrigins(
+    process.env.FRONTEND_ORIGIN || "http://localhost:3000",
+    process.env.APP_URL || "",
+  ),
+  appUrl: normalizeOrigin(process.env.APP_URL || "http://localhost:3000"),
+  publicBackendUrl: normalizeOrigin(
+    process.env.PUBLIC_BACKEND_URL || `http://localhost:${process.env.PORT || 4000}`,
+  ),
   dbPath: path.resolve(BACKEND_ROOT, process.env.DB_PATH || "./data/maison-ambre.db"),
   uploadDir: path.resolve(BACKEND_ROOT, process.env.UPLOAD_DIR || "./uploads"),
   storageProvider: process.env.STORAGE_PROVIDER || "local",
@@ -90,7 +106,8 @@ const DEV_LAN_ORIGIN_RE =
   /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+\.local|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/i;
 
 export function isTrustedOrigin(origin) {
-  if (!origin) return false;
-  if (env.frontendOrigins.includes(origin)) return true;
-  return env.nodeEnv !== "production" && DEV_LAN_ORIGIN_RE.test(origin);
+  const cleanOrigin = normalizeOrigin(origin);
+  if (!cleanOrigin) return false;
+  if (env.frontendOrigins.includes(cleanOrigin)) return true;
+  return env.nodeEnv !== "production" && DEV_LAN_ORIGIN_RE.test(cleanOrigin);
 }

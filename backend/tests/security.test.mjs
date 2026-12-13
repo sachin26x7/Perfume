@@ -336,4 +336,21 @@ describe("Phase 7 Defense-in-Depth Security Tests", () => {
     });
     assert.equal(evilPost.status, 403);
   });
+
+  it("marks cookies Secure behind x-forwarded-proto=https and normalizes trailing slashes on trusted origins", async () => {
+    const csrfHttps = await fetch(`${baseUrl}/api/auth/csrf`, {
+      headers: {
+        "x-forwarded-proto": "https",
+        Origin: "http://localhost:3000/",
+      },
+    });
+    assert.equal(csrfHttps.status, 200);
+    const setCookies = csrfHttps.headers.getSetCookie();
+    assert.ok(setCookies.length >= 1);
+    for (const sc of setCookies) {
+      assert.match(sc, /HttpOnly/i);
+      assert.match(sc, /SameSite=Lax/i);
+      assert.match(sc, /Secure/i);
+    }
+  });
 });

@@ -1,10 +1,4 @@
 /** @type {import('next').NextConfig} */
-const backendTarget = (
-  process.env.BACKEND_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:4000"
-).replace(/\/$/, "");
-
 const nextConfig = {
   images: {
     unoptimized: true,
@@ -25,13 +19,8 @@ const nextConfig = {
       },
     ],
   },
-  async rewrites() {
-    return [
-      {
-        source: "/uploads/:path*",
-        destination: `${backendTarget}/uploads/:path*`,
-      },
-    ];
+  outputFileTracingIncludes: {
+    "/admin/**": ["./public/models/**/*"],
   },
 };
 
