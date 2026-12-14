@@ -353,4 +353,152 @@ describe("Phase 7 Defense-in-Depth Security Tests", () => {
       assert.match(sc, /Secure/i);
     }
   });
+
+  it("blocks guest orders/payments (401), merges cart cleanly, isolates orders, and verifies payment confirmation", async () => {
+    // 1. Guest trying direct order API -> 401
+    const guestOrder = await api("/api/orders", {
+      method: "POST",
+      body: {
+        customerName: "Guest User",
+        customerEmail: "guest@example.com",
+        shippingAddress: "10 Rue Royale, Paris",
+        items: [{ productId: "dior-sauvage", size: 100, quantity: 1 }],
+      },
+    });
+    assert.equal(guestOrder.status, 401);
+
+    // 2. Guest trying payment APIs or cart sync -> 401
+    assert.equal(
+      (await api("/api/payments/initiate", { method: "POST", body: { orderId: "ord-x" } })).status,
+      401,
+    );
+    assert.equal(
+      (await api("/api/payments/confirm", { method: "POST", body: { orderId: "ord-x", paymentIntentId: "pi-x" } })).status,
+      401,
+    );
+    assert.equal((await api("/api/account/cart")).status, 401);
+
+    // 3. Expired customer JWT -> 401 on order/cart endpoints
+    const expiredCustJwt = signAuthJwt(
+      { sub: "usr-sec-1", sid: "fake-cust", role: "USER", type: "access" },
+      -10,
+    );
+    assert.equal(
+      (
+        await api("/api/orders", {
+          method: "POST",
+          jar: { maison_user_session: expiredCustJwt },
+          body: {
+            customerName: "Expired",
+            customerEmail: USER_EMAIL,
+            shippingAddress: "10 Rue Royale, Paris",
+            items: [{ productId: "dior-sauvage", size: 100, quantity: 1 }],
+          },
+        })
+      ).status,
+      401,
+    );
+
+    // 4. Customer A logs in & merges guest cart (dedupes & computes authoritative backend pricing)
+    const loginA = await api("/api/auth/login", {
+      method: "POST",
+      body: { email: USER_EMAIL, password: USER_PASS },
+    });
+    assert.equal(loginA.status, 200);
+
+    const mergeRes = await api("/api/account/cart/merge", {
+      method: "POST",
+      jar: loginA.jar,
+      body: {
+        items: [
+          { productId: "dior-sauvage", size: 100, quantity: 1 },
+          { productId: "dior-sauvage", size: 100, quantity: 2 },
+          { productId: "chanel-no5", size: 100, quantity: 1 },
+        ],
+      },
+    });
+    assert.equal(mergeRes.status, 200);
+    assert.equal(mergeRes.data.items.length, 2);
+    assert.equal(mergeRes.data.count, 4);
+
+    // 5. Logged-in Customer A places deferred-payment order, initiates payment, and verifies failed outcome does NOT mark paid
+    const pendingOrderRes = await api("/api/orders", {
+      method: "POST",
+      jar: loginA.jar,
+      body: {
+        customerName: "Camille Verified",
+        customerEmail: "spoofed@evil.com", // backend must ignore spoofed email & use verified USER_EMAIL
+        shippingAddress: "18 Place Vendome, Paris",
+        paymentMethod: "card",
+        deferPayment: true,
+        items: [{ productId: "dior-sauvage", size: 100, quantity: 1 }],
+      },
+    });
+    assert.equal(pendingOrderRes.status, 201);
+    assert.equal(pendingOrderRes.data.order.customerEmail, USER_EMAIL);
+    assert.equal(pendingOrderRes.data.order.paymentStatus, "pending");
+
+    const orderId = pendingOrderRes.data.order.id;
+
+    // Customer B registers and attempts to access or pay Customer A's order -> 403
+    const regB = await api("/api/auth/register", {
+      method: "POST",
+      body: {
+        name: "Other Client",
+        email: "other.client@example.com",
+        password: "OtherPassword!9",
+        confirmPassword: "OtherPassword!9",
+      },
+    });
+    assert.equal(regB.status, 201);
+    assert.equal((await api(`/api/account/orders/${orderId}`, { jar: regB.jar })).status, 403);
+    assert.equal(
+      (await api("/api/payments/initiate", { method: "POST", jar: regB.jar, body: { orderId, paymentMethod: "card" } })).status,
+      403,
+    );
+
+    // Initiate & fail payment -> 402, order stays unpaid ('failed')
+    const initFail = await api("/api/payments/initiate", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { orderId, paymentMethod: "card" },
+    });
+    assert.equal(initFail.status, 200);
+    const failedConfirm = await api("/api/payments/confirm", {
+      method: "POST",
+      jar: loginA.jar,
+      body: {
+        orderId,
+        paymentIntentId: initFail.data.payment.paymentIntentId,
+        simulateOutcome: "failed",
+      },
+    });
+    assert.equal(failedConfirm.status, 402);
+
+    const afterFail = await api(`/api/account/orders/${orderId}`, { jar: loginA.jar });
+    assert.equal(afterFail.status, 200);
+    assert.equal(afterFail.data.order.paymentStatus, "failed");
+
+    // Re-initiate & confirm payment cleanly -> 200, order marked 'paid', saved cart cleared
+    const initOk = await api("/api/payments/initiate", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { orderId, paymentMethod: "apple_pay" },
+    });
+    assert.equal(initOk.status, 200);
+    const okConfirm = await api("/api/payments/confirm", {
+      method: "POST",
+      jar: loginA.jar,
+      body: {
+        orderId,
+        paymentIntentId: initOk.data.payment.paymentIntentId,
+      },
+    });
+    assert.equal(okConfirm.status, 200);
+    assert.equal(okConfirm.data.order.paymentStatus, "paid");
+
+    const cartAfterPay = await api("/api/account/cart", { jar: loginA.jar });
+    assert.equal(cartAfterPay.status, 200);
+    assert.equal(cartAfterPay.data.items.length, 0);
+  });
 });

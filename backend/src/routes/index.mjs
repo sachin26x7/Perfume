@@ -6,11 +6,15 @@ import {
   handleAddWishlist,
   handleCreateAddress,
   handleDeleteAddress,
+  handleGetCart,
+  handleGetCustomerOrderDetail,
   handleGetCustomerOrders,
   handleGetProfile,
   handleGetWishlist,
   handleListAddresses,
+  handleMergeCart,
   handleRemoveWishlist,
+  handleReplaceCart,
   handleUpdateProfile,
 } from "../controllers/accountController.mjs";
 import {
@@ -61,7 +65,11 @@ import {
   handleVerifyAdmin2FASetup,
 } from "../controllers/securityController.mjs";
 import { handleValidateCoupon } from "../controllers/couponController.mjs";
-import { handleCreateOrder } from "../controllers/orderController.mjs";
+import {
+  handleConfirmPayment,
+  handleCreateOrder,
+  handleInitiatePayment,
+} from "../controllers/orderController.mjs";
 import {
   handleGetPublicCategories,
   handleGetPublicProductDetail,
@@ -103,6 +111,8 @@ const ROUTES = [
   ["GET", /^\/api\/settings\/public$/, handleGetPublicSettings],
   ["POST", /^\/api\/coupons\/validate$/, handleValidateCoupon],
   ["POST", /^\/api\/orders$/, handleCreateOrder],
+  ["POST", /^\/api\/payments\/initiate$/, handleInitiatePayment],
+  ["POST", /^\/api\/payments\/confirm$/, handleConfirmPayment],
 
   // Customer Authentication
   ["GET", /^\/api\/auth\/csrf$/, handleGetCsrfToken],
@@ -118,6 +128,10 @@ const ROUTES = [
   ["GET", /^\/api\/account\/profile$/, handleGetProfile],
   ["PATCH", /^\/api\/account\/profile$/, handleUpdateProfile],
   ["GET", /^\/api\/account\/orders$/, handleGetCustomerOrders],
+  ["GET", /^\/api\/account\/orders\/(?<id>[^/]+)$/, handleGetCustomerOrderDetail],
+  ["GET", /^\/api\/account\/cart$/, handleGetCart],
+  ["PUT", /^\/api\/account\/cart$/, handleReplaceCart],
+  ["POST", /^\/api\/account\/cart\/merge$/, handleMergeCart],
   ["GET", /^\/api\/account\/addresses$/, handleListAddresses],
   ["POST", /^\/api\/account\/addresses$/, handleCreateAddress],
   ["DELETE", /^\/api\/account\/addresses\/(?<id>[^/]+)$/, handleDeleteAddress],

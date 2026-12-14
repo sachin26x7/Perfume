@@ -34,7 +34,19 @@ const AuthShowcase3D = dynamic(
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function CustomerLoginView() {
+function resolvePostAuthDestination(nextTarget?: string): string {
+  if (!nextTarget) return "/";
+  if (nextTarget === "checkout") return "/?checkout=1";
+  if (nextTarget.startsWith("/") && !nextTarget.startsWith("//")) return nextTarget;
+  return "/";
+}
+
+function buildAuthHref(basePath: "/login" | "/register", nextTarget?: string): string {
+  if (!nextTarget) return basePath;
+  return `${basePath}?next=${encodeURIComponent(nextTarget)}`;
+}
+
+export function CustomerLoginView({ nextTarget }: { nextTarget?: string }) {
   const router = useRouter();
   const { user, loading, refreshUser } = useCustomerAuth();
   const [email, setEmail] = useState("");
@@ -43,12 +55,15 @@ export function CustomerLoginView() {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const redirectDest = resolvePostAuthDestination(nextTarget);
+  const registerHref = buildAuthHref("/register", nextTarget);
+  const loginHref = buildAuthHref("/login", nextTarget);
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/");
+      router.replace(redirectDest);
     }
-  }, [loading, user, router]);
+  }, [loading, user, router, redirectDest]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -80,7 +95,7 @@ export function CustomerLoginView() {
         return;
       }
       await refreshUser();
-      router.push("/");
+      router.push(redirectDest);
       router.refresh();
     } catch {
       setError("Network error while signing in. Please verify your connection.");
@@ -100,10 +115,10 @@ export function CustomerLoginView() {
 
         <section className={styles.formColumn}>
           <div className={styles.modeTabs} role="tablist" aria-label="Authentication mode">
-            <Link href="/login" className={`${styles.modeTab} ${styles.modeTabActive}`} role="tab" aria-selected="true">
+            <Link href={loginHref} className={`${styles.modeTab} ${styles.modeTabActive}`} role="tab" aria-selected="true">
               Sign In
             </Link>
-            <Link href="/register" className={styles.modeTab} role="tab" aria-selected="false">
+            <Link href={registerHref} className={styles.modeTab} role="tab" aria-selected="false">
               Create Account
             </Link>
           </div>
@@ -113,7 +128,9 @@ export function CustomerLoginView() {
             Welcome <em>Back.</em>
           </h1>
           <p className={styles.subtitle}>
-            Enter your private salon to manage your wishlist, saved residences, and curated acquisitions.
+            {nextTarget === "checkout"
+              ? "Please login or create an account to continue with your purchase."
+              : "Enter your private salon to manage your wishlist, saved residences, and curated acquisitions."}
           </p>
 
           <form onSubmit={handleSubmit} className={styles.form} noValidate>
@@ -185,7 +202,7 @@ export function CustomerLoginView() {
 
           <div className={styles.switchFooter}>
             <span>New to Maison Ambre?</span>
-            <Link href="/register" className={styles.editorialLink}>
+            <Link href={registerHref} className={styles.editorialLink}>
               Create a Private Account
             </Link>
           </div>
@@ -195,7 +212,7 @@ export function CustomerLoginView() {
   );
 }
 
-export function CustomerRegisterView() {
+export function CustomerRegisterView({ nextTarget }: { nextTarget?: string }) {
   const router = useRouter();
   const { user, loading, refreshUser } = useCustomerAuth();
   const [name, setName] = useState("");
@@ -207,12 +224,15 @@ export function CustomerRegisterView() {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const redirectDest = resolvePostAuthDestination(nextTarget);
+  const loginHref = buildAuthHref("/login", nextTarget);
+  const registerHref = buildAuthHref("/register", nextTarget);
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/");
+      router.replace(redirectDest);
     }
-  }, [loading, user, router]);
+  }, [loading, user, router, redirectDest]);
 
   const passwordsMismatch =
     confirmPassword.length > 0 && password !== confirmPassword;
@@ -265,7 +285,7 @@ export function CustomerRegisterView() {
       }
       setSuccessMessage("Registration successful — preparing your Maison Ambre profile...");
       await refreshUser();
-      router.push("/");
+      router.push(redirectDest);
       router.refresh();
     } catch {
       setError("Network error during registration. Please check your connection.");
@@ -285,10 +305,10 @@ export function CustomerRegisterView() {
 
         <section className={styles.formColumn}>
           <div className={styles.modeTabs} role="tablist" aria-label="Authentication mode">
-            <Link href="/login" className={styles.modeTab} role="tab" aria-selected="false">
+            <Link href={loginHref} className={styles.modeTab} role="tab" aria-selected="false">
               Sign In
             </Link>
-            <Link href="/register" className={`${styles.modeTab} ${styles.modeTabActive}`} role="tab" aria-selected="true">
+            <Link href={registerHref} className={`${styles.modeTab} ${styles.modeTabActive}`} role="tab" aria-selected="true">
               Create Account
             </Link>
           </div>
@@ -298,7 +318,9 @@ export function CustomerRegisterView() {
             Join the <em>Maison.</em>
           </h1>
           <p className={styles.subtitle}>
-            Create your client profile for personal curation, fragrance wishlists, and bespoke checkout.
+            {nextTarget === "checkout"
+              ? "Please login or create an account to continue with your purchase."
+              : "Create your client profile for personal curation, fragrance wishlists, and bespoke checkout."}
           </p>
 
           <form onSubmit={handleSubmit} className={styles.form} noValidate>
@@ -411,7 +433,7 @@ export function CustomerRegisterView() {
 
           <div className={styles.switchFooter}>
             <span>Already a Maison member?</span>
-            <Link href="/login" className={styles.editorialLink}>
+            <Link href={loginHref} className={styles.editorialLink}>
               Sign In Instead
             </Link>
           </div>

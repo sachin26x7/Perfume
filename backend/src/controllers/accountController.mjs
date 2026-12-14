@@ -1,7 +1,8 @@
 import { requireCustomer } from "../middleware/auth.mjs";
 import { sendJson } from "../middleware/errorHandler.mjs";
 import { createAddress, deleteAddress, listAddressesByUser } from "../models/addressModel.mjs";
-import { listOrdersByUser } from "../models/orderModel.mjs";
+import { getUserCart, mergeGuestCartIntoUser, replaceUserCart } from "../models/cartModel.mjs";
+import { findOrderDetailsById, listOrdersByUser } from "../models/orderModel.mjs";
 import { updateUserProfile } from "../models/userModel.mjs";
 import {
   addWishlistItem,
@@ -32,6 +33,41 @@ export async function handleGetCustomerOrders(req, res) {
   const user = requireCustomer(req);
   const orders = listOrdersByUser(user.id, user.email);
   sendJson(res, 200, { orders });
+}
+
+export async function handleGetCustomerOrderDetail(req, res, params) {
+  const user = requireCustomer(req);
+  const order = findOrderDetailsById(params.id);
+  if (!order) {
+    throw new HttpError(404, "Order not found.");
+  }
+  const ownsOrder =
+    (order.userId && order.userId === user.id) ||
+    (!order.userId && order.customerEmail.toLowerCase() === user.email.toLowerCase());
+  if (!ownsOrder) {
+    throw new HttpError(403, "Forbidden: You cannot access another customer's order.");
+  }
+  sendJson(res, 200, { order });
+}
+
+export async function handleGetCart(req, res) {
+  const user = requireCustomer(req);
+  const cart = getUserCart(user.id);
+  sendJson(res, 200, cart);
+}
+
+export async function handleReplaceCart(req, res) {
+  const user = requireCustomer(req);
+  const body = await parseJsonBody(req);
+  const cart = replaceUserCart(user.id, Array.isArray(body?.items) ? body.items : []);
+  sendJson(res, 200, cart);
+}
+
+export async function handleMergeCart(req, res) {
+  const user = requireCustomer(req);
+  const body = await parseJsonBody(req);
+  const cart = mergeGuestCartIntoUser(user.id, Array.isArray(body?.items) ? body.items : []);
+  sendJson(res, 200, cart);
 }
 
 export async function handleListAddresses(req, res) {

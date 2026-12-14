@@ -172,6 +172,13 @@ function initSchema(db) {
       FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS carts (
+      user_id TEXT PRIMARY KEY,
+      items_json TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS coupons (
       id TEXT PRIMARY KEY,
       code TEXT UNIQUE NOT NULL,

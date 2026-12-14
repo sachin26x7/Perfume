@@ -36,14 +36,28 @@ export function validateCouponPayload(body) {
   };
 }
 
-export function validateOrderPayload(body) {
+const ALLOWED_PAYMENT_METHODS = new Set([
+  "card",
+  "apple_pay",
+  "paypal",
+  "bank_transfer",
+  "storefront_checkout",
+]);
+
+export function validateOrderPayload(body, authenticatedUser = null) {
   if (!body || typeof body !== "object") {
     throw new HttpError(400, "Invalid order payload.");
   }
-  const customerName = String(body.customerName || "").trim();
-  const customerEmail = String(body.customerEmail || "").trim().toLowerCase();
+  const customerName = String(body.customerName || authenticatedUser?.name || "").trim();
+  const customerEmail = String(
+    authenticatedUser?.email || body.customerEmail || "",
+  )
+    .trim()
+    .toLowerCase();
   const shippingAddress = String(body.shippingAddress || "").trim();
   const items = Array.isArray(body.items) ? body.items : [];
+  const rawMethod = String(body.paymentMethod || "card").trim().toLowerCase();
+  const paymentMethod = ALLOWED_PAYMENT_METHODS.has(rawMethod) ? rawMethod : "card";
 
   if (customerName.length < 2) throw new HttpError(400, "Customer name is required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
@@ -59,9 +73,11 @@ export function validateOrderPayload(body) {
   return {
     customerName,
     customerEmail,
-    customerPhone: String(body.customerPhone || "").trim(),
+    customerPhone: String(body.customerPhone || authenticatedUser?.phone || "").trim(),
     shippingAddress,
     couponCode: body.couponCode ? String(body.couponCode).trim().toUpperCase() : null,
+    paymentMethod,
+    deferPayment: Boolean(body.deferPayment),
     items,
   };
 }

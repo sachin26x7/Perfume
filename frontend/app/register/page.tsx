@@ -4,10 +4,15 @@ import { getSessionCustomer } from "@/services/serverApi";
 
 export const dynamic = "force-dynamic";
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
   const user = await getSessionCustomer();
   if (user) {
-    redirect("/");
+    redirect(next === "checkout" ? "/?checkout=1" : "/");
   }
-  return <CustomerRegisterView />;
+  return <CustomerRegisterView nextTarget={next} />;
 }

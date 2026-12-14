@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDb } from "../config/db.mjs";
+import { clearUserCart } from "../models/cartModel.mjs";
 import { findCouponByCode } from "../models/couponModel.mjs";
 import { findOrderById, findOrderDetailsById, updateOrderStatus } from "../models/orderModel.mjs";
 import { findProductByIdOrSlug } from "../models/productModel.mjs";
@@ -8,14 +9,19 @@ import { evaluateCouponEligibility, getEffectivePrice } from "./pricingService.m
 import { HttpError } from "../utils/httpError.mjs";
 
 export function placeCustomerOrder({
-  userId = null,
+  userId,
   customerName,
   customerEmail,
   customerPhone = "",
   shippingAddress,
   couponCode = null,
+  paymentMethod = "storefront_checkout",
+  deferPayment = false,
   items,
 }) {
+  if (!userId) {
+    throw new HttpError(401, "Customer authentication required to place an order.");
+  }
   const db = getDb();
   const now = new Date().toISOString();
   const settings = getStoreSettings();
@@ -116,12 +122,14 @@ export function placeCustomerOrder({
     const orderId = `ord-${crypto.randomUUID()}`;
     const orderNumber = `MA-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
 
+    const initialPaymentStatus = deferPayment ? "pending" : "paid";
+
     db.prepare(`
       INSERT INTO orders (
         id, order_number, user_id, customer_name, customer_email, customer_phone,
         shipping_address, items_json, subtotal, discount_amount, coupon_code, total,
         status, payment_status, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'paid', ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
     `).run(
       orderId,
       orderNumber,
@@ -135,6 +143,7 @@ export function placeCustomerOrder({
       discountAmount,
       appliedCode,
       total,
+      initialPaymentStatus,
       now,
       now,
     );
@@ -156,18 +165,22 @@ export function placeCustomerOrder({
       );
     }
 
-    db.prepare(`
-      INSERT INTO payment_records (
-        id, order_id, payment_method, amount, currency, status, transaction_ref, recorded_at
-      ) VALUES (?, ?, 'storefront_checkout', ?, ?, 'paid', ?, ?)
-    `).run(
-      `pay-${crypto.randomUUID()}`,
-      orderId,
-      total,
-      settings.currencyCode || "USD",
-      `TXN-${orderNumber}`,
-      now,
-    );
+    if (!deferPayment) {
+      db.prepare(`
+        INSERT INTO payment_records (
+          id, order_id, payment_method, amount, currency, status, transaction_ref, recorded_at
+        ) VALUES (?, ?, ?, ?, ?, 'paid', ?, ?)
+      `).run(
+        `pay-${crypto.randomUUID()}`,
+        orderId,
+        paymentMethod,
+        total,
+        settings.currencyCode || "USD",
+        `TXN-${orderNumber}`,
+        now,
+      );
+      clearUserCart(userId);
+    }
 
     db.prepare(`
       INSERT INTO order_status_history (
@@ -177,6 +190,149 @@ export function placeCustomerOrder({
 
     db.exec("COMMIT");
     return findOrderById(orderId);
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
+export function initiateOrderPayment({ orderId, userId, userEmail = "", paymentMethod = "card" }) {
+  const order = findOrderById(orderId);
+  if (!order) {
+    throw new HttpError(404, "Order not found.");
+  }
+  const ownsOrder =
+    (order.userId && order.userId === userId) ||
+    (!order.userId && order.customerEmail.toLowerCase() === String(userEmail).toLowerCase());
+  if (!ownsOrder) {
+    throw new HttpError(403, "Forbidden: You do not own this order.");
+  }
+  if (order.status === "cancelled") {
+    throw new HttpError(409, "Cannot initiate payment for a cancelled order.");
+  }
+  if (order.paymentStatus === "paid") {
+    throw new HttpError(409, "Order has already been paid.");
+  }
+
+  const db = getDb();
+  const settings = getStoreSettings();
+  const paymentIntentId = `pi-${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  const cleanMethod = String(paymentMethod || "card").trim().toLowerCase() || "card";
+
+  db.prepare(`
+    INSERT INTO payment_records (
+      id, order_id, payment_method, amount, currency, status, transaction_ref, recorded_at
+    ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)
+  `).run(
+    paymentIntentId,
+    order.id,
+    cleanMethod,
+    order.total,
+    settings.currencyCode || "USD",
+    `INTENT-${order.orderNumber}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+    now,
+  );
+
+  return {
+    paymentIntentId,
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    paymentMethod: cleanMethod,
+    amount: order.total,
+    currency: settings.currencyCode || "USD",
+    status: "pending",
+  };
+}
+
+export function confirmOrderPayment({
+  orderId,
+  userId,
+  userEmail = "",
+  paymentIntentId,
+  simulateOutcome = "succeeded",
+}) {
+  const order = findOrderById(orderId);
+  if (!order) {
+    throw new HttpError(404, "Order not found.");
+  }
+  const ownsOrder =
+    (order.userId && order.userId === userId) ||
+    (!order.userId && order.customerEmail.toLowerCase() === String(userEmail).toLowerCase());
+  if (!ownsOrder) {
+    throw new HttpError(403, "Forbidden: You do not own this order.");
+  }
+  if (order.status === "cancelled") {
+    throw new HttpError(409, "Cannot confirm payment on a cancelled order.");
+  }
+  if (order.paymentStatus === "paid") {
+    return order;
+  }
+
+  const db = getDb();
+  const intent = db
+    .prepare("SELECT * FROM payment_records WHERE id = ? AND order_id = ? AND status = 'pending'")
+    .get(String(paymentIntentId || ""), order.id);
+
+  if (!intent) {
+    throw new HttpError(400, "Invalid or expired payment intent for this order.");
+  }
+  if (Math.abs(Number(intent.amount) - Number(order.total)) > 0.01) {
+    throw new HttpError(400, "Payment amount verification failed against authoritative order total.");
+  }
+
+  const now = new Date().toISOString();
+
+  if (simulateOutcome !== "succeeded") {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare(`
+        INSERT INTO payment_records (
+          id, order_id, payment_method, amount, currency, status, transaction_ref, recorded_at
+        ) VALUES (?, ?, ?, ?, ?, 'failed', ?, ?)
+      `).run(
+        `pay-${crypto.randomUUID()}`,
+        order.id,
+        intent.payment_method,
+        order.total,
+        intent.currency,
+        `DECLINED-${order.orderNumber}`,
+        now,
+      );
+      db.prepare("UPDATE orders SET payment_status = 'failed', updated_at = ? WHERE id = ?").run(
+        now,
+        order.id,
+      );
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+    throw new HttpError(402, "Payment authorization failed or was declined. Order was not marked paid.");
+  }
+
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare(`
+      INSERT INTO payment_records (
+        id, order_id, payment_method, amount, currency, status, transaction_ref, recorded_at
+      ) VALUES (?, ?, ?, ?, ?, 'paid', ?, ?)
+    `).run(
+      `pay-${crypto.randomUUID()}`,
+      order.id,
+      intent.payment_method,
+      order.total,
+      intent.currency,
+      `TXN-${order.orderNumber}`,
+      now,
+    );
+    db.prepare("UPDATE orders SET payment_status = 'paid', updated_at = ? WHERE id = ?").run(
+      now,
+      order.id,
+    );
+    clearUserCart(userId);
+    db.exec("COMMIT");
+    return findOrderById(order.id);
   } catch (err) {
     db.exec("ROLLBACK");
     throw err;
