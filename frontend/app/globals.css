@@ -215,15 +215,26 @@ a { color: inherit; text-decoration: none; }
 .modal-buy-row .quantity-control { margin: 0; }
 .modal-buy-row > strong { font-size: 13px; }
 .buy-now { margin: 14px auto 0; display: flex; justify-content: center; width: fit-content; color: #60523b; }
-.checkout-modal { display: block; width: min(490px,100%); }
-.checkout-content { padding: 65px 58px 52px; text-align: center; }
-.checkout-icon { width: 40px; height: 40px; margin: 0 auto 23px; border: 1px solid #9a845e; border-radius: 50%; display: grid; place-items: center; color: #8c754f; }
+.checkout-modal { display: block; width: min(640px,100%); }
+.checkout-content { padding: 48px 42px 38px; text-align: center; }
+.checkout-icon { width: 40px; height: 40px; margin: 0 auto 18px; border: 1px solid #9a845e; border-radius: 50%; display: grid; place-items: center; color: #8c754f; }
 .checkout-content .eyebrow { color: #947a4d; }
-.checkout-content h2 { margin: 19px 0; font: 42px "Italiana",serif; }
-.checkout-content > p:not(.eyebrow) { color: #746c60; font-size: 10px; line-height: 1.8; margin-bottom: 27px; }
-.checkout-content label { display: block; margin: 0 0 8px; text-align: left; color: #827763; font-size: 7px; letter-spacing: .14em; }
-.checkout-content input { width: 100%; height: 47px; margin-bottom: 14px; padding: 0 12px; border: 1px solid rgba(30,27,22,.24); outline: none; background: transparent; color: #24211c; font-size: 11px; }
-.checkout-content input:focus { border-color: #907951; }
+.checkout-content h2 { margin: 14px 0 10px; font: 38px "Italiana",serif; }
+.checkout-content > p:not(.eyebrow) { color: #746c60; font-size: 11px; line-height: 1.7; margin-bottom: 20px; }
+.checkout-content label { display: block; margin: 0 0 6px; text-align: left; color: #706552; font-size: 9px; letter-spacing: .12em; }
+.checkout-content input, .checkout-content select, .checkout-content textarea { width: 100%; height: 42px; margin-bottom: 0; padding: 0 12px; border: 1px solid rgba(30,27,22,.24); outline: none; background: transparent; color: #24211c; font: inherit; font-size: 12px; transition: border-color .2s ease; }
+.checkout-content textarea { height: auto; min-height: 64px; padding: 10px 12px; resize: vertical; }
+.checkout-content input:focus, .checkout-content select:focus, .checkout-content textarea:focus { border-color: #907951; }
+.checkout-content input.checkout-input-invalid, .checkout-content select.checkout-input-invalid { border-color: #a93226; background: rgba(169, 50, 38, 0.04); }
+.checkout-stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 22px; text-align: center; }
+.checkout-step { padding: 8px 6px; border-bottom: 2px solid rgba(30,27,22,.15); font-size: 10px; letter-spacing: .08em; color: #8a8071; }
+.checkout-step-active { border-bottom-color: #8c754f; color: #1b1814; font-weight: 500; }
+.checkout-step-done { border-bottom-color: #4f7758; color: #3c5f44; }
+.checkout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; text-align: left; margin-bottom: 14px; }
+.checkout-field-full { grid-column: 1 / -1; }
+.checkout-field-error { margin: 4px 0 0; font-size: 10px; color: #9b2c2c; text-align: left; }
+.checkout-summary-card { padding: 12px 14px; border: 1px solid rgba(30,27,22,.16); background: rgba(255,255,255,.28); text-align: left; font-size: 12px; margin-bottom: 14px; }
+.checkout-address-picker { display: grid; gap: 8px; margin-bottom: 16px; text-align: left; }
 
 @media (min-width: 1921px) {
   .navigation, .footer { padding-inline: max(5.2vw, calc((100vw - 1720px) / 2)); }
@@ -321,8 +332,10 @@ a { color: inherit; text-decoration: none; }
   .modal-detail { padding: 24px 20px 28px; }
   .modal-detail h2 { font-size: clamp(36px, 10vw, 50px); }
   .modal-close { top: 12px; right: 12px; background: rgba(231,225,214,.8); }
-  .checkout-content { padding: 48px 20px 28px; }
-  .checkout-content h2 { font-size: clamp(30px, 8vw, 40px); }
+  .checkout-content { padding: 44px 18px 28px; }
+  .checkout-content h2 { font-size: clamp(28px, 8vw, 38px); }
+  .checkout-grid { grid-template-columns: 1fr; }
+  .checkout-step { font-size: 9px; letter-spacing: .04em; }
 }
 
 @media (min-width: 601px) and (max-width: 768px) {

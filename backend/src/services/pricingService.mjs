@@ -47,6 +47,16 @@ export function getEffectivePrice(product, size) {
   return Math.round((unitBase * Number(size)) / Math.max(Number(product.defaultSize || 100), 1));
 }
 
+export function roundCurrency(value) {
+  return Math.round(Number(value || 0) * 100) / 100;
+}
+
+export function calculateShippingCharge(afterDiscountSubtotal) {
+  const net = Number(afterDiscountSubtotal || 0);
+  if (net <= 0 || net >= 150) return 0;
+  return 12;
+}
+
 export function evaluateCouponEligibility(
   coupon,
   items,

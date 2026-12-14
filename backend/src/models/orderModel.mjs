@@ -1,6 +1,16 @@
 import { getDb } from "../config/db.mjs";
 
 export function mapOrderRow(row) {
+  let shippingAddressDetails = null;
+  try {
+    const parsed = JSON.parse(row.shipping_address_json || "{}");
+    if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+      shippingAddressDetails = parsed;
+    }
+  } catch {
+    shippingAddressDetails = null;
+  }
+
   return {
     id: row.id,
     orderNumber: row.order_number,
@@ -8,14 +18,21 @@ export function mapOrderRow(row) {
     customerName: row.customer_name,
     customerEmail: row.customer_email,
     customerPhone: row.customer_phone || "",
+    alternatePhone: row.alternate_phone || "",
+    deliveryInstructions: row.delivery_instructions || "",
     shippingAddress: row.shipping_address,
+    shippingAddressDetails,
     items: JSON.parse(row.items_json || "[]"),
     subtotal: Number(row.subtotal),
     discountAmount: Number(row.discount_amount || 0),
+    shippingCharge: Number(row.shipping_charge || 0),
+    taxAmount: Number(row.tax_amount || 0),
     couponCode: row.coupon_code || null,
     total: Number(row.total),
     status: row.status,
     paymentStatus: row.payment_status || "paid",
+    paymentMethod: row.payment_method || "storefront_checkout",
+    transactionRef: row.transaction_ref || "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -137,6 +137,15 @@ export interface OrderItem {
   lineTotal: number;
 }
 
+export interface ShippingAddressDetails {
+  houseFlat: string;
+  streetArea: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
 export interface OrderRecord {
   id: string;
   orderNumber: string;
@@ -144,14 +153,21 @@ export interface OrderRecord {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  alternatePhone?: string;
+  deliveryInstructions?: string;
   shippingAddress: string;
+  shippingAddressDetails?: ShippingAddressDetails | null;
   items: OrderItem[];
   subtotal: number;
   discountAmount: number;
+  shippingCharge?: number;
+  taxAmount?: number;
   couponCode: string | null;
   total: number;
   status: string;
   paymentStatus: string;
+  paymentMethod?: string;
+  transactionRef?: string;
   createdAt: string;
   updatedAt: string;
 }

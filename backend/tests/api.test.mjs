@@ -354,14 +354,23 @@ describe("MAISON AMBRE Separated Backend RBAC, 3D Assets, Pricing & Orders", () 
     assert.equal(validateRes.data.valid, true);
     assert.equal(validateRes.data.discountAmount, 64);
 
-    // Place order as logged-in customer
+    // Place order as logged-in customer with full validated contact & shipping details
     const orderRes = await req("/api/orders", {
       method: "POST",
       jar: customerJar,
       body: {
         customerName: "Camille Updated",
         customerEmail: USER_EMAIL,
-        shippingAddress: "24 Rue du Faubourg, Paris",
+        customerPhone: "9876543210",
+        shippingDetails: {
+          houseFlat: "24B",
+          streetArea: "MG Road, Indiranagar",
+          city: "Bengaluru",
+          state: "Karnataka",
+          postalCode: "560038",
+          country: "India",
+        },
+        deliveryInstructions: "Leave with concierge",
         couponCode: "WELCOME20",
         items: [{ productId: createdProductId, size: 100, quantity: 2 }],
       },

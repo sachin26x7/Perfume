@@ -66,9 +66,11 @@ import {
 } from "../controllers/securityController.mjs";
 import { handleValidateCoupon } from "../controllers/couponController.mjs";
 import {
+  handleCancelPayment,
   handleConfirmPayment,
   handleCreateOrder,
   handleInitiatePayment,
+  handleValidateCheckout,
 } from "../controllers/orderController.mjs";
 import {
   handleGetPublicCategories,
@@ -110,9 +112,11 @@ const ROUTES = [
   ["GET", /^\/api\/categories$/, handleGetPublicCategories],
   ["GET", /^\/api\/settings\/public$/, handleGetPublicSettings],
   ["POST", /^\/api\/coupons\/validate$/, handleValidateCoupon],
+  ["POST", /^\/api\/orders\/validate-checkout$/, handleValidateCheckout],
   ["POST", /^\/api\/orders$/, handleCreateOrder],
   ["POST", /^\/api\/payments\/initiate$/, handleInitiatePayment],
   ["POST", /^\/api\/payments\/confirm$/, handleConfirmPayment],
+  ["POST", /^\/api\/payments\/cancel$/, handleCancelPayment],
 
   // Customer Authentication
   ["GET", /^\/api\/auth\/csrf$/, handleGetCsrfToken],

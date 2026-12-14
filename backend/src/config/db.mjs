@@ -329,6 +329,15 @@ function initSchema(db) {
 
   ensureColumn(db, "orders", "user_id", "TEXT");
   ensureColumn(db, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'paid'");
+  ensureColumn(db, "orders", "alternate_phone", "TEXT DEFAULT ''");
+  ensureColumn(db, "orders", "delivery_instructions", "TEXT DEFAULT ''");
+  ensureColumn(db, "orders", "shipping_address_json", "TEXT DEFAULT '{}'");
+  ensureColumn(db, "orders", "shipping_charge", "REAL NOT NULL DEFAULT 0");
+  ensureColumn(db, "orders", "tax_amount", "REAL NOT NULL DEFAULT 0");
+  ensureColumn(db, "orders", "payment_method", "TEXT NOT NULL DEFAULT 'storefront_checkout'");
+  ensureColumn(db, "orders", "transaction_ref", "TEXT DEFAULT ''");
+  ensureColumn(db, "orders", "idempotency_key", "TEXT DEFAULT ''");
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_user_idempotency ON orders(user_id, idempotency_key) WHERE user_id IS NOT NULL AND idempotency_key != '';`);
 
   // Backfill model_url for seeded rows if missing
   db.exec(`UPDATE products SET model_url = model_path WHERE model_url IS NULL AND model_path != '';`);

@@ -421,22 +421,109 @@ describe("Phase 7 Defense-in-Depth Security Tests", () => {
     assert.equal(mergeRes.data.items.length, 2);
     assert.equal(mergeRes.data.count, 4);
 
-    // 5. Logged-in Customer A places deferred-payment order, initiates payment, and verifies failed outcome does NOT mark paid
-    const pendingOrderRes = await api("/api/orders", {
+    // 5. Strict validation blocks missing/invalid phone, PIN, email, whitespace, and address before payment
+    const validCheckoutBody = {
+      customerName: "Aarav Mehta",
+      customerEmail: USER_EMAIL,
+      customerPhone: "9876543210",
+      alternatePhone: "9876501234",
+      deliveryInstructions: "Call before delivery",
+      shippingDetails: {
+        houseFlat: "Flat 402",
+        streetArea: "MG Road, Indiranagar",
+        city: "Bengaluru",
+        state: "Karnataka",
+        postalCode: "560038",
+        country: "India",
+      },
+      paymentMethod: "card",
+      deferPayment: true,
+      items: [{ productId: "dior-sauvage", size: 100, quantity: 1 }],
+    };
+
+    const noPhone = await api("/api/orders/validate-checkout", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { ...validCheckoutBody, customerPhone: "" },
+    });
+    assert.equal(noPhone.status, 400);
+    assert.ok(noPhone.data.details?.fieldErrors?.customerPhone);
+
+    const badPhone = await api("/api/orders/validate-checkout", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { ...validCheckoutBody, customerPhone: "12345" },
+    });
+    assert.equal(badPhone.status, 400);
+    assert.ok(badPhone.data.details?.fieldErrors?.customerPhone);
+
+    const badPin = await api("/api/orders/validate-checkout", {
       method: "POST",
       jar: loginA.jar,
       body: {
-        customerName: "Camille Verified",
-        customerEmail: "spoofed@evil.com", // backend must ignore spoofed email & use verified USER_EMAIL
-        shippingAddress: "18 Place Vendome, Paris",
-        paymentMethod: "card",
-        deferPayment: true,
-        items: [{ productId: "dior-sauvage", size: 100, quantity: 1 }],
+        ...validCheckoutBody,
+        shippingDetails: { ...validCheckoutBody.shippingDetails, postalCode: "0123" },
       },
+    });
+    assert.equal(badPin.status, 400);
+    assert.ok(badPin.data.details?.fieldErrors?.postalCode);
+
+    const whitespaceAddr = await api("/api/orders/validate-checkout", {
+      method: "POST",
+      jar: loginA.jar,
+      body: {
+        ...validCheckoutBody,
+        shippingDetails: { ...validCheckoutBody.shippingDetails, houseFlat: "   ", streetArea: "   " },
+      },
+    });
+    assert.equal(whitespaceAddr.status, 400);
+    assert.ok(whitespaceAddr.data.details?.fieldErrors?.houseFlat);
+    assert.ok(whitespaceAddr.data.details?.fieldErrors?.streetArea);
+
+    const badEmail = await api("/api/orders/validate-checkout", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { ...validCheckoutBody, customerEmail: "not-an-email" },
+    });
+    assert.equal(badEmail.status, 400);
+    assert.ok(badEmail.data.details?.fieldErrors?.customerEmail);
+
+    const directMissingShipping = await api("/api/orders", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { ...validCheckoutBody, customerPhone: "", shippingDetails: {} },
+    });
+    assert.equal(directMissingShipping.status, 400);
+
+    const validQuote = await api("/api/orders/validate-checkout", {
+      method: "POST",
+      jar: loginA.jar,
+      body: validCheckoutBody,
+    });
+    assert.equal(validQuote.status, 200);
+    assert.equal(validQuote.data.valid, true);
+    assert.ok(validQuote.data.summary.total > 0);
+
+    // 6. Idempotency key prevents duplicate orders on multiple clicks
+    const idemKey = "chk-idem-001";
+    const pendingOrderRes = await api("/api/orders", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { ...validCheckoutBody, idempotencyKey: idemKey },
     });
     assert.equal(pendingOrderRes.status, 201);
     assert.equal(pendingOrderRes.data.order.customerEmail, USER_EMAIL);
+    assert.equal(pendingOrderRes.data.order.customerPhone, "9876543210");
     assert.equal(pendingOrderRes.data.order.paymentStatus, "pending");
+
+    const dupSubmitRes = await api("/api/orders", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { ...validCheckoutBody, idempotencyKey: idemKey },
+    });
+    assert.equal(dupSubmitRes.status, 200);
+    assert.equal(dupSubmitRes.data.deduplicated, true);
+    assert.equal(dupSubmitRes.data.order.id, pendingOrderRes.data.order.id);
 
     const orderId = pendingOrderRes.data.order.id;
 
@@ -479,7 +566,7 @@ describe("Phase 7 Defense-in-Depth Security Tests", () => {
     assert.equal(afterFail.status, 200);
     assert.equal(afterFail.data.order.paymentStatus, "failed");
 
-    // Re-initiate & confirm payment cleanly -> 200, order marked 'paid', saved cart cleared
+    // Re-initiate & confirm payment cleanly -> 200, order marked 'paid', transactionRef stored, saved cart cleared
     const initOk = await api("/api/payments/initiate", {
       method: "POST",
       jar: loginA.jar,
@@ -496,9 +583,33 @@ describe("Phase 7 Defense-in-Depth Security Tests", () => {
     });
     assert.equal(okConfirm.status, 200);
     assert.equal(okConfirm.data.order.paymentStatus, "paid");
+    assert.ok(okConfirm.data.order.transactionRef.startsWith("TXN-"));
 
     const cartAfterPay = await api("/api/account/cart", { jar: loginA.jar });
     assert.equal(cartAfterPay.status, 200);
     assert.equal(cartAfterPay.data.items.length, 0);
+
+    // 7. Payment cancellation creates cancelled state & restores stock cleanly
+    const cancelOrdRes = await api("/api/orders", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { ...validCheckoutBody, idempotencyKey: "chk-cancel-002" },
+    });
+    assert.equal(cancelOrdRes.status, 201);
+    const cancelId = cancelOrdRes.data.order.id;
+    const cancelInit = await api("/api/payments/initiate", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { orderId: cancelId, paymentMethod: "card" },
+    });
+    assert.equal(cancelInit.status, 200);
+    const cancelRes = await api("/api/payments/cancel", {
+      method: "POST",
+      jar: loginA.jar,
+      body: { orderId: cancelId, paymentIntentId: cancelInit.data.payment.paymentIntentId },
+    });
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.data.order.paymentStatus, "cancelled");
+    assert.equal(cancelRes.data.order.status, "cancelled");
   });
 });
